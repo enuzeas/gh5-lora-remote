@@ -101,6 +101,9 @@ void loop() {
   case CMD_SET_APERTURE:
     setExposure(EXPOSURE_APERTURE, cmd.value);
     break;
+  case CMD_SET_WHITE_BALANCE:
+    setExposure(EXPOSURE_WHITE_BALANCE, cmd.value);
+    break;
 
   case CMD_AUTOFOCUS:
     triggerAutofocus();
@@ -117,10 +120,10 @@ void loop() {
     digitalWrite(PIN_STATUS_LED, status.isRecording ? HIGH : LOW);
     updateDisplay(MY_SLAVE_ID, cmd.rssi, status);
 
-    Serial.printf("[POLL] usb=%d rec=%d verified=%d iso=%u 1/%u f=%u rssi=%d\n",
+    Serial.printf("[POLL] usb=%d rec=%d verified=%d iso=%u 1/%u f=%u wb=%u rssi=%d\n",
                   status.isConnected, status.isRecording,
                   status.isRecVerified, status.iso,
-                  status.shutter, status.aperture, cmd.rssi);
+                  status.shutter, status.aperture, status.whiteBalance, cmd.rssi);
     break;
   }
 }

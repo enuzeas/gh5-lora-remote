@@ -75,6 +75,18 @@ int main() {
   exposureReport(2, EXP_ISO, CAMERA_VALUE_UNKNOWN);
   assert(!isExposureConfirmed(0, EXP_ISO));
 
+  // 색온도: AUTO와 프리셋에서는 시작값으로, 전송은 K 단위
+  exposureReport(1, EXP_WHITE_BALANCE, CAMERA_WB_AUTO);
+  assert(labelIs(1, EXP_WHITE_BALANCE, "AUTO"));
+  exposureStep(1, EXP_WHITE_BALANCE, 1);
+  assert(exposureValue(1, EXP_WHITE_BALANCE) == 5600);
+  exposureReport(1, EXP_WHITE_BALANCE, CAMERA_WB_PRESET);
+  assert(labelIs(1, EXP_WHITE_BALANCE, "PRESET"));
+  exposureReport(1, EXP_WHITE_BALANCE, 55); // 목록에 없는 5500K
+  assert(labelIs(1, EXP_WHITE_BALANCE, "5500K"));
+  exposureStep(1, EXP_WHITE_BALANCE, -1);
+  assert(exposureValue(1, EXP_WHITE_BALANCE) == 5000);
+
   // 양 끝에서 멈춤
   for (int i = 0; i < 100; i++) exposureStep(1, EXP_APERTURE, 1);
   assert(exposureValue(1, EXP_APERTURE) == 220);

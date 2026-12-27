@@ -107,7 +107,8 @@ static bool parseCommand(CmdData &cmd) {
     return false;
 
   uint8_t code = rxPacket[1];
-  bool hasValue = code >= CMD_SET_ISO && code <= CMD_SET_APERTURE;
+  bool hasValue = (code >= CMD_SET_ISO && code <= CMD_SET_APERTURE) ||
+                  code == CMD_SET_WHITE_BALANCE;
   if (rxSize != (hasValue ? SET_PKT_SIZE : CMD_PKT_SIZE))
     return false;
   if (!packetIsValid(rxPacket, rxSize)) {

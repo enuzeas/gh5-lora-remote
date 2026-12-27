@@ -23,10 +23,10 @@ To avoid packet collisions, only the slave being polled replies.
 - **Command Packet (Master -> Slave)**: 6 Bytes
   - Header (0xAA) | Command | Target ID | Sequence | CRC-16 (seeded with the set ID, `src/packet_crc.h`)
 - **Exposure Packet (Master -> Slave)**: 10 Bytes
-  - Header (0xAA) | Command (0x04 ISO, 0x05 Shutter, 0x06 Aperture) | Target ID | Sequence | Value (4B LE) | CRC-16
+  - Header (0xAA) | Command (0x04 ISO, 0x05 Shutter, 0x06 Aperture, 0x08 White balance in K) | Target ID | Sequence | Value (4B LE) | CRC-16
 - Commands other than POLL are sent 3 times with the same sequence; slaves run them once.
 - **ACK Packet (Slave -> Master)**: 12 Bytes
-  - Header (0x55) | Slave ID | Sequence | Flags (REC 0x01, USB 0x02, REC verified 0x04) | ISO (2B) | Shutter (2B) | Aperture (2B) | CRC-16 (shared definition: `src/ack_packet.h`)
+  - Header (0x55) | Slave ID | Sequence | Flags (REC 0x01, USB 0x02, REC verified 0x04) | ISO (2B) | Shutter (2B) | Aperture (1B) | White balance (1B, K/100, 1 = auto, 2 = preset) | CRC-16 (shared definition: `src/ack_packet.h`)
 
 ## 4. Critical Technical Fixes (V3 Migration)
 

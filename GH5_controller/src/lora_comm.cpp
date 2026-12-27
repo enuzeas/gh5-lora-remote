@@ -118,7 +118,8 @@ bool isChannelBusy() {
 // --- 명령 패킷 전송 ---
 // 폴링 외 명령은 응답이 없으므로 같은 seq로 반복하고 슬레이브가 중복을 거른다
 bool sendCommand(uint8_t cmd, uint8_t targetId, uint32_t value) {
-  bool hasValue = cmd >= CMD_SET_ISO && cmd <= CMD_SET_APERTURE;
+  bool hasValue = (cmd >= CMD_SET_ISO && cmd <= CMD_SET_APERTURE) ||
+                  cmd == CMD_SET_WHITE_BALANCE;
   uint8_t size = hasValue ? SET_PKT_SIZE : CMD_PKT_SIZE;
   bool isPoll = cmd == CMD_POLL;
   uint8_t repeats = isPoll ? 1 : CMD_REPEATS;
@@ -165,11 +166,12 @@ AckData waitForAck(uint8_t expectedSlaveId, uint32_t timeoutMs) {
         ack.received = true;
         lastAckMs = millis();
         ack.rssi = lastRssi;
-        Serial.printf("[RX] Slave #%d: usb=%d rec=%d verified=%d iso=%u 1/%u f=%u rssi=%d\n",
+        Serial.printf("[RX] Slave #%d: usb=%d rec=%d verified=%d iso=%u 1/%u f=%u wb=%u rssi=%d\n",
                       expectedSlaveId, ack.camera.isConnected,
                       ack.camera.isRecording, ack.camera.isRecVerified,
                       ack.camera.iso,
-                      ack.camera.shutter, ack.camera.aperture, ack.rssi);
+                      ack.camera.shutter, ack.camera.aperture,
+                      ack.camera.whiteBalance, ack.rssi);
         return ack;
       }
       rxDone = false; // 기대한 패킷이 아니면 다시 대기

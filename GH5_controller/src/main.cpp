@@ -56,7 +56,9 @@ static void flushExposure() {
   if (!hasPendingExposure)
     return;
   hasPendingExposure = false;
-  sendCommand(CMD_SET_ISO + exposureParam, getTargetId(),
+  static const uint8_t COMMANDS[EXP_COUNT] = {
+      CMD_SET_ISO, CMD_SET_SHUTTER, CMD_SET_APERTURE, CMD_SET_WHITE_BALANCE};
+  sendCommand(COMMANDS[exposureParam], getTargetId(),
               exposureValue(getTargetId(), exposureParam));
 }
 
@@ -145,6 +147,7 @@ static void syncExposure(uint8_t slaveId) {
   exposureReport(slaveId, EXP_ISO, slave->camera.iso);
   exposureReport(slaveId, EXP_SHUTTER, slave->camera.shutter);
   exposureReport(slaveId, EXP_APERTURE, slave->camera.aperture);
+  exposureReport(slaveId, EXP_WHITE_BALANCE, slave->camera.whiteBalance);
 }
 
 // --- 녹화 중단 경고 ---

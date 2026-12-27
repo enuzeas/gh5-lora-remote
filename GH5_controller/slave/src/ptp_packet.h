@@ -26,6 +26,13 @@
 #define PANASONIC_PROP_ISO 0x02000021      // 4바이트, ISO 값
 #define PANASONIC_PROP_SHUTTER 0x02000031  // 4바이트, 1/N초 = N × 1000
 #define PANASONIC_PROP_APERTURE 0x02000041 // 2바이트, F값 × 10
+#define PANASONIC_PROP_WB_MODE 0x02000051  // 2바이트
+#define PANASONIC_PROP_WB_KELVIN 0x02000052 // 2바이트, K
+#define PANASONIC_WB_AUTO 0x0002
+#define PANASONIC_WB_KELVIN_1 0x8010 // 색온도 설정 1~4 = 0x8010~0x8013
+#define PANASONIC_WB_KELVIN_4 0x8013
+#define PANASONIC_WB_AUTO_COOL 0x8014
+#define PANASONIC_WB_AUTO_WARM 0x8015
 #define PTP_OC_PANASONIC_SET_CAPTURE_TARGET 0x940B
 #define PANASONIC_PROP_CAPTURE_TARGET 0x08000091 // 2바이트
 #define PANASONIC_CAPTURE_TARGET_SD 0
@@ -133,8 +140,25 @@ inline uint16_t panasonicShutter(uint32_t raw) {
                                                   : CAMERA_VALUE_UNKNOWN;
 }
 
+// 응답 패킷에서 1바이트를 쓰므로 F25.5까지만 표현한다
 inline uint16_t panasonicAperture(uint32_t raw) {
-  return raw <= 1000 ? (uint16_t)raw : CAMERA_VALUE_UNKNOWN;
+  return raw <= 0xFF ? (uint16_t)raw : CAMERA_VALUE_UNKNOWN;
+}
+
+inline bool panasonicIsKelvinMode(uint32_t mode) {
+  return mode >= PANASONIC_WB_KELVIN_1 && mode <= PANASONIC_WB_KELVIN_4;
+}
+
+// 색온도 설정이 아닌 화이트밸런스
+inline uint8_t panasonicWbMode(uint32_t mode) {
+  bool isAuto = mode == PANASONIC_WB_AUTO || mode == PANASONIC_WB_AUTO_COOL ||
+                mode == PANASONIC_WB_AUTO_WARM;
+  return isAuto ? CAMERA_WB_AUTO : CAMERA_WB_PRESET;
+}
+
+inline uint8_t panasonicKelvin(uint32_t raw) {
+  return raw % 100 == 0 && raw >= 2500 && raw <= 10000 ? (uint8_t)(raw / 100)
+                                                       : CAMERA_VALUE_UNKNOWN;
 }
 
 #define PANASONIC_REC_STATUS_MAX 11 // 이보다 크면 유효한 상태가 아님

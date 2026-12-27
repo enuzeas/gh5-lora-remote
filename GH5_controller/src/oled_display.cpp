@@ -214,7 +214,8 @@ void renderGrid(uint8_t cursorPos) {
 // --- 노출 설정 화면 ---
 // 괄호 = GH5에서 확인되지 않은 값
 void renderExposure(uint8_t target, ExposureParam selected) {
-  static const char *const NAMES[EXP_COUNT] = {"ISO", "SHUTTER", "IRIS"};
+  static const char *const NAMES[EXP_COUNT] = {"ISO", "SHUTTER", "IRIS",
+                                                "WB"};
 
   oled.clear();
   oled.setColor(WHITE);
@@ -229,9 +230,9 @@ void renderExposure(uint8_t target, ExposureParam selected) {
 
   for (uint8_t i = 0; i < EXP_COUNT; i++) {
     ExposureParam param = (ExposureParam)i;
-    int16_t y = 13 + i * 17;
+    int16_t y = 12 + i * 13; // 4줄이 화면 아래 끝까지 찬다
     if (param == selected) {
-      oled.fillRect(0, y, OLED_WIDTH, 16);
+      oled.fillRect(0, y, OLED_WIDTH, 13);
       oled.setColor(BLACK);
     }
 
@@ -242,9 +243,9 @@ void renderExposure(uint8_t target, ExposureParam selected) {
              isExposureConfirmed(target, param) ? "%s" : "(%s)", label);
 
     oled.setTextAlignment(TEXT_ALIGN_LEFT);
-    oled.drawString(4, y + 2, NAMES[i]);
+    oled.drawString(4, y, NAMES[i]);
     oled.setTextAlignment(TEXT_ALIGN_RIGHT);
-    oled.drawString(OLED_WIDTH - 4, y + 2, text);
+    oled.drawString(OLED_WIDTH - 4, y, text);
     oled.setColor(WHITE);
   }
   renderCommandNotice();

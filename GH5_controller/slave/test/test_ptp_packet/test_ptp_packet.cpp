@@ -54,6 +54,12 @@ int main() {
   assert(panasonicShutter(0x0FFFFFFF) == 0);              // AUTO
   assert(panasonicShutter(0x80000000u | 2000) == 0);      // 2초
   assert(panasonicAperture(28) == 28 && panasonicAperture(0xFFFE) == 0);
+  assert(panasonicIsKelvinMode(0x8010) && panasonicIsKelvinMode(0x8013) &&
+         !panasonicIsKelvinMode(0x8014));
+  assert(panasonicWbMode(0x0002) == CAMERA_WB_AUTO && panasonicWbMode(0x8015) == CAMERA_WB_AUTO);
+  assert(panasonicWbMode(0x0004) == CAMERA_WB_PRESET);
+  assert(panasonicKelvin(5600) == 56 && panasonicKelvin(10000) == 100);
+  assert(panasonicKelvin(0) == 0 && panasonicKelvin(5650) == 0 && panasonicKelvin(0xFFFF) == 0);
   assert(panasonicIsRecording(1) && !panasonicIsRecording(0));
 
   // 다시 연결할 실패와 카메라가 거부한 응답 구분

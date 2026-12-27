@@ -42,6 +42,7 @@
 #define CMD_SET_SHUTTER 0x05
 #define CMD_SET_APERTURE 0x06
 #define CMD_AUTOFOCUS 0x07
+#define CMD_SET_WHITE_BALANCE 0x08
 #define DUPLICATE_WINDOW_MS 1000 // 이 시간 안의 같은 seq는 반복 전송으로 본다
 #define TARGET_ALL 0x00
 #define CMD_PKT_SIZE 6

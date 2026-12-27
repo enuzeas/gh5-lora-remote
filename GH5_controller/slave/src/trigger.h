@@ -11,6 +11,7 @@ enum ExposureSetting : uint8_t {
   EXPOSURE_ISO,
   EXPOSURE_SHUTTER,
   EXPOSURE_APERTURE,
+  EXPOSURE_WHITE_BALANCE, // 색온도 (K)
   EXPOSURE_COUNT
 };
 

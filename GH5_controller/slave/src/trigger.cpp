@@ -289,17 +289,49 @@ static void sendRecordCommand(bool start) {
     isRecording = start;
 }
 
+// 색온도 설정 1로 바꾼 뒤 K 값을 넣는다
+static void sendWhiteBalance(uint32_t kelvin) {
+  QueueHandle_t mailbox = exposureQueues[EXPOSURE_WHITE_BALANCE];
+  const PropertyValue mode = {PANASONIC_PROP_WB_MODE, PANASONIC_WB_KELVIN_1, 2};
+  const PropertyValue value = {PANASONIC_PROP_WB_KELVIN, kelvin, 2};
+  if (runWithRetry(PTP_OC_PANASONIC_SET_PROPERTY, mode.property, mailbox,
+                   &mode))
+    runWithRetry(PTP_OC_PANASONIC_SET_PROPERTY, value.property, mailbox,
+                 &value);
+}
+
 static void sendExposure(uint8_t setting, uint32_t value) {
+  if (setting == EXPOSURE_WHITE_BALANCE) {
+    sendWhiteBalance(value);
+    return;
+  }
   static const struct {
     uint32_t property;
     uint8_t size;
-  } PROPS[EXPOSURE_COUNT] = {{PANASONIC_PROP_ISO, 4},
-                             {PANASONIC_PROP_SHUTTER, 4},
-                             {PANASONIC_PROP_APERTURE, 2}};
+  } PROPS[] = {{PANASONIC_PROP_ISO, 4},
+               {PANASONIC_PROP_SHUTTER, 4},
+               {PANASONIC_PROP_APERTURE, 2}};
   const PropertyValue send = {PROPS[setting].property, value,
                               PROPS[setting].size};
   runWithRetry(PTP_OC_PANASONIC_SET_PROPERTY, send.property,
                exposureQueues[setting], &send);
+}
+
+static uint16_t readWhiteBalance(uint16_t &value) {
+  uint32_t raw = 0;
+  uint16_t code = ptpCommand(PTP_OC_PANASONIC_GET_PROPERTY,
+                             PANASONIC_PROP_WB_MODE, nullptr, &raw);
+  if (code != PTP_RC_OK)
+    return code;
+  if (!panasonicIsKelvinMode(raw)) {
+    value = panasonicWbMode(raw);
+    return code;
+  }
+  code = ptpCommand(PTP_OC_PANASONIC_GET_PROPERTY, PANASONIC_PROP_WB_KELVIN,
+                    nullptr, &raw);
+  if (code == PTP_RC_OK)
+    value = panasonicKelvin(raw);
+  return code;
 }
 
 // GH5의 실제 상태를 읽는다. 녹화 명령이 오면 중단하고 양보한다
@@ -323,17 +355,24 @@ static void refreshStatus() {
   static const struct {
     uint32_t property;
     uint16_t (*decode)(uint32_t);
-  } READS[EXPOSURE_COUNT] = {{PANASONIC_PROP_ISO, panasonicIso},
-                             {PANASONIC_PROP_SHUTTER, panasonicShutter},
-                             {PANASONIC_PROP_APERTURE, panasonicAperture}};
+  } READS[] = {{PANASONIC_PROP_ISO, panasonicIso},
+               {PANASONIC_PROP_SHUTTER, panasonicShutter},
+               {PANASONIC_PROP_APERTURE, panasonicAperture}};
   for (uint8_t i = 0; i < EXPOSURE_COUNT; i++) {
     if (isDeviceGone || uxQueueMessagesWaiting(commandQueue))
       return;
-    if (code != 0) // USB 오류 뒤에는 더 기다리지 않는다
-      code = ptpCommand(PTP_OC_PANASONIC_GET_PROPERTY, READS[i].property,
-                        nullptr, &raw);
+    uint16_t value = CAMERA_VALUE_UNKNOWN;
+    if (code != 0) { // USB 오류 뒤에는 더 기다리지 않는다
+      if (i == EXPOSURE_WHITE_BALANCE) {
+        code = readWhiteBalance(value);
+      } else {
+        code = ptpCommand(PTP_OC_PANASONIC_GET_PROPERTY, READS[i].property,
+                          nullptr, &raw);
+        value = READS[i].decode(raw);
+      }
+    }
     if (code == PTP_RC_OK)
-      exposureValues[i] = READS[i].decode(raw);
+      exposureValues[i] = value;
     else if (code != PTP_RC_DEVICE_BUSY)
       exposureValues[i] = CAMERA_VALUE_UNKNOWN;
   }
@@ -451,7 +490,8 @@ CameraStatus getCameraStatus() {
           isRecVerified,
           exposureValues[EXPOSURE_ISO],
           exposureValues[EXPOSURE_SHUTTER],
-          exposureValues[EXPOSURE_APERTURE]};
+          (uint8_t)exposureValues[EXPOSURE_APERTURE],
+          (uint8_t)exposureValues[EXPOSURE_WHITE_BALANCE]};
 }
 bool isRecordingInterrupted() { return isRecInterrupted; }
 void setExposure(ExposureSetting setting, uint32_t value) {

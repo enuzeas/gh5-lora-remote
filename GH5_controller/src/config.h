@@ -17,7 +17,7 @@
 #define PIN_BTN_REC         2         // REC 버튼 (풀업, LOW=눌림)
 #define PIN_BTN_STOP        3         // STOP 버튼
 #define PIN_BTN_SEL         4         // SEL 버튼 (카메라 선택)
-#define PIN_BTN_MODE        5         // MODE 버튼 (ISO/셔터/조리개 선택)
+#define PIN_BTN_MODE        5         // MODE 버튼 (ISO/셔터/조리개/색온도 선택)
 #define PIN_BTN_PLUS        6         // + 버튼
 #define PIN_BTN_MINUS       7         // - 버튼
 #define PIN_STATUS_LED      35        // 내장 LED
@@ -39,10 +39,11 @@
 #define CMD_REC             0x01      // 녹화 시작
 #define CMD_STOP            0x02      // 녹화 중지
 #define CMD_POLL            0x03      // 상태 폴링
-#define CMD_SET_ISO         0x04      // 노출 설정 (순서는 ExposureParam과 동일)
+#define CMD_SET_ISO         0x04      // 노출 설정
 #define CMD_SET_SHUTTER     0x05
 #define CMD_SET_APERTURE    0x06
 #define CMD_AUTOFOCUS       0x07      // AF 1회
+#define CMD_SET_WHITE_BALANCE 0x08    // 색온도 (K)
 #define CMD_REPEATS         3         // 폴링 외 명령 반복 전송 (같은 seq)
 
 #define TARGET_ALL          0x00      // 전체 브로드캐스트

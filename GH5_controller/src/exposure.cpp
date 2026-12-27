@@ -17,6 +17,7 @@ static const uint16_t SHUTTER_DENOMINATORS[] = { // 1/N초
 static const uint16_t APERTURE_X10[] = { // F값 × 10
     12, 14, 17, 20, 22, 25,  28,  32,  35,  40,  45,  50, 56,
     63, 71, 80, 90, 100, 110, 130, 140, 160, 180, 200, 220};
+static const uint16_t KELVIN_D100[] = {28, 32, 40, 43, 50, 56, 65}; // K ÷ 100
 
 struct Ladder {
   const uint16_t *values;
@@ -29,6 +30,7 @@ static const Ladder LADDERS[EXP_COUNT] = {
     LADDER(ISO_VALUES, 800),
     LADDER(SHUTTER_DENOMINATORS, 50), // 1/50
     LADDER(APERTURE_X10, 56),         // F5.6
+    LADDER(KELVIN_D100, 56),          // 5600K
 };
 
 enum SettingState : uint8_t {
@@ -45,6 +47,13 @@ static Setting settings[TARGET_COUNT][EXP_COUNT];
 static uint16_t currentValue(uint8_t target, ExposureParam param) {
   uint16_t value = settings[target][param].value;
   return value ? value : LADDERS[param].start;
+}
+
+// AUTO처럼 숫자가 아닌 값에서는 시작값부터 조작한다
+static bool isNumeric(ExposureParam param, uint16_t value) {
+  if (param == EXP_ISO)
+    return value != CAMERA_ISO_AUTO;
+  return param != EXP_WHITE_BALANCE || value > CAMERA_WB_PRESET;
 }
 
 // GH5 값이 목록에 없어도(예: 1/48) 바로 다음 단계로 이동한다
@@ -65,7 +74,7 @@ static uint16_t nextValue(const Ladder &ladder, uint16_t from,
 void exposureStep(uint8_t target, ExposureParam param, int8_t direction) {
   const Ladder &ladder = LADDERS[param];
   uint16_t value = currentValue(target, param);
-  if (param == EXP_ISO && value == CAMERA_ISO_AUTO)
+  if (!isNumeric(param, value))
     value = ladder.start;
   else if (settings[target][param].state != SETTING_UNSET)
     value = nextValue(ladder, value, direction);
@@ -115,17 +124,23 @@ bool isExposureConfirmed(uint8_t target, ExposureParam param) {
 
 uint32_t exposureValue(uint8_t target, ExposureParam param) {
   uint32_t value = currentValue(target, param);
-  return param == EXP_SHUTTER ? value * 1000 : value; // GH5: 1/N초 = N × 1000
+  if (param == EXP_SHUTTER)
+    return value * 1000; // GH5: 1/N초 = N × 1000
+  return param == EXP_WHITE_BALANCE ? value * 100 : value;
 }
 
 void exposureLabel(uint8_t target, ExposureParam param, char *out, size_t len) {
   unsigned value = currentValue(target, param);
-  if (param == EXP_ISO && value == CAMERA_ISO_AUTO)
-    snprintf(out, len, "AUTO");
+  if (!isNumeric(param, value))
+    snprintf(out, len, param == EXP_WHITE_BALANCE && value == CAMERA_WB_PRESET
+                           ? "PRESET"
+                           : "AUTO");
   else if (param == EXP_ISO)
     snprintf(out, len, "%u", value);
   else if (param == EXP_SHUTTER)
     snprintf(out, len, "1/%u", value);
+  else if (param == EXP_WHITE_BALANCE)
+    snprintf(out, len, "%uK", value * 100);
   else
     snprintf(out, len, "F%u.%u", value / 10, value % 10);
 }

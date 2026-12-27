@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: GH5_controller
+
+jobs:
+  test:
+    name: 호스트 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: 마스터/공용 코드
+        run: |
+          for file in test/test_*/*.cpp; do
+            sources="$file"
+            if [ "$file" = test/test_exposure/test_exposure.cpp ]; then
+              sources="$file src/exposure.cpp"
+            fi
+            c++ -std=c++11 -Isrc $sources -o "$RUNNER_TEMP/t"
+            "$RUNNER_TEMP/t"
+          done
+      - name: 슬레이브 코드
+        working-directory: GH5_controller/slave
+        run: |
+          for file in test/test_*/*.cpp; do
+            c++ -std=c++11 -Isrc "$file" -o "$RUNNER_TEMP/t"
+            "$RUNNER_TEMP/t"
+          done
+
+  build:
+    name: 펌웨어 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('GH5_controller/platformio.ini', 'GH5_controller/slave/platformio.ini') }}
+      - run: pip install platformio==6.1.19
+      - name: 마스터
+        run: pio run -e master
+      - name: 슬레이브
+        run: pio run -d slave -e slave

@@ -178,6 +178,7 @@ static void watchRecording(uint8_t idx) {
   }
   if (slave->recWatch.isAlert && !wasAlert) {
     isExposureVisible = false; // 경고가 보이도록 그리드로 돌아간다
+    isWifiVisible = false;
     Serial.printf("[ALERT] Camera #%d is not recording\n", slave->id);
   }
 }
@@ -216,8 +217,7 @@ static void render() {
   if (isExposureVisible && millis() - lastExposureMs >= EXPOSURE_VIEW_MS)
     isExposureVisible = false;
 
-  // 녹화 중단 경고는 접속 정보보다 먼저 보인다
-  if (hasAlert || millis() - lastWifiMs >= WIFI_VIEW_MS)
+  if (millis() - lastWifiMs >= WIFI_VIEW_MS)
     isWifiVisible = false;
 
   if (isWifiVisible)

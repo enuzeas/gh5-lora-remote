@@ -15,13 +15,14 @@
 
 #define WIFI_CHANNEL 1
 #define WIFI_MAX_PHONES 4
+#define PASSWORD_LENGTH 12
 #define HTTP_TIMEOUT_S 2 // 끊긴 휴대폰 때문에 끌 때 오래 기다리지 않게
 
 static httpd_handle_t server = nullptr;
 static SemaphoreHandle_t jsonLock = nullptr;
 static char sharedJson[STATUS_JSON_SIZE] = "";
 static char wifiName[16] = "";
-static char wifiPassword[9] = "";
+static char wifiPassword[PASSWORD_LENGTH + 1] = "";
 
 // 비밀번호는 보드마다 처음 한 번 무작위로 정해 저장한다.
 // Wi-Fi가 켜진 뒤에 불러야 esp_random()이 진짜 난수다
@@ -31,14 +32,20 @@ static bool loadCredentials() {
   Preferences store;
   if (!store.begin("status", false))
     return false;
-  if (store.getString("password", wifiPassword, sizeof(wifiPassword)) == 0 ||
-      strlen(wifiPassword) != 8) {
-    snprintf(wifiPassword, sizeof(wifiPassword), "%08lu",
-             (unsigned long)(esp_random() % 100000000UL));
-    store.putString("password", wifiPassword);
+  bool isSaved =
+      store.getString("password", wifiPassword, sizeof(wifiPassword)) > 0 &&
+      strlen(wifiPassword) == PASSWORD_LENGTH;
+  if (!isSaved) {
+    // 헷갈리는 0 1 i l o는 뺀다
+    static const char LETTERS[] = "abcdefghjkmnpqrstuvwxyz23456789";
+    for (uint8_t i = 0; i < PASSWORD_LENGTH; i++)
+      wifiPassword[i] = LETTERS[esp_random() % (sizeof(LETTERS) - 1)];
+    wifiPassword[PASSWORD_LENGTH] = '\0';
+    // 저장하지 못하면 다음에 비밀번호가 바뀌므로 켜지 않는다
+    isSaved = store.putString("password", wifiPassword) == PASSWORD_LENGTH;
   }
   store.end();
-  return true;
+  return isSaved;
 }
 
 static esp_err_t sendPage(httpd_req_t *req) {

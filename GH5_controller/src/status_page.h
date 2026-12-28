@@ -114,7 +114,7 @@ function card(c,diff){
   return li;
  }
  if(LIVE.includes(c.state))li.append(exposure(c,diff));
- li.append(el('small','신호 '+c.rssi+'dB'+(c.age>=OLD_S?' · '+c.age+'초 전 값':'')));
+ li.append(el('small','신호 '+c.rssi+'dBm'+(c.age>=OLD_S?' · '+c.age+'초 전 값':'')));
  return li;
 }
 function draw(){

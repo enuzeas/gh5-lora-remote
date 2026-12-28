@@ -5,8 +5,10 @@
 
 #include "oled_display.h"
 #include "battery.h"
+#include "camera_state.h"
 #include "heltec.h"
 #include "lora_comm.h"
+#include "status_server.h"
 
 // Use the manual screen object instead of Heltec.display to avoid hangs
 #define oled screen
@@ -104,15 +106,17 @@ static void renderCell(uint8_t col, uint8_t row, SlaveInfo *s, bool hasCursor,
   oled.setTextAlignment(TEXT_ALIGN_CENTER);
   int16_t cx = x + CELL_W / 2;
 
+  const CameraState state = cameraState(*s);
+
   // --- 사용하지 않는 채널 ---
-  if (!s->hasResponded) {
+  if (state == CAM_UNUSED) {
     oled.drawString(cx, y + 1, "C" + String(s->id));
     oled.drawString(cx, y + 12, "--");
     return;
   }
 
   // --- LOST 상태 ---
-  if (s->isLost) {
+  if (state == CAM_LOST) {
     if (blinkState) {
       // 반전 배경
       oled.setColor(WHITE);
@@ -132,13 +136,13 @@ static void renderCell(uint8_t col, uint8_t row, SlaveInfo *s, bool hasCursor,
   }
 
   // --- 녹화 중단 경고 (STOP!) / 녹화 중 USB 끊김 (USB?) ---
-  if (s->recWatch.isAlert) {
+  if (state == CAM_STOPPED || state == CAM_USB_LOST) {
     if (blinkState) {
       oled.fillRect(x, y, CELL_W, CELL_H); // STOP!이 칸 폭에 꽉 찬다
       oled.setColor(BLACK);
     }
     oled.drawString(cx, y + 2, "C" + String(s->id));
-    oled.drawString(cx, y + 14, s->camera.isConnected ? "STOP!" : "USB?");
+    oled.drawString(cx, y + 14, state == CAM_STOPPED ? "STOP!" : "USB?");
     oled.setColor(WHITE);
     return;
   }
@@ -147,11 +151,11 @@ static void renderCell(uint8_t col, uint8_t row, SlaveInfo *s, bool hasCursor,
   char idStr[4];
   snprintf(idStr, sizeof(idStr), "C%d", s->id);
 
-  if (s->camera.isConnected && !s->camera.isRecVerified) {
+  if (state == CAM_REC_UNKNOWN) {
     // GH5가 녹화 상태를 알려주지 않음
     oled.drawString(cx, y + 1, idStr);
     oled.drawString(cx, y + 10, "REC?");
-  } else if (s->camera.isRecording) {
+  } else if (state == CAM_RECORDING) {
     // REC 상태: 반전 + ●REC
     oled.setColor(WHITE);
     oled.fillRect(x + 2, y + 2, CELL_W - 4, 10);
@@ -166,7 +170,7 @@ static void renderCell(uint8_t col, uint8_t row, SlaveInfo *s, bool hasCursor,
   } else {
     // STBY 상태 (USB? = 슬레이브는 응답하지만 GH5가 연결되지 않음)
     oled.drawString(cx, y + 1, idStr);
-    oled.drawString(cx, y + 10, s->camera.isConnected ? "STBY" : "USB?");
+    oled.drawString(cx, y + 10, state == CAM_STANDBY ? "STBY" : "USB?");
   }
 
   // RSSI 값 (맨 아래)
@@ -247,6 +251,24 @@ void renderExposure(uint8_t target, ExposureParam selected) {
     oled.setTextAlignment(TEXT_ALIGN_RIGHT);
     oled.drawString(OLED_WIDTH - 4, y, text);
     oled.setColor(WHITE);
+  }
+  renderCommandNotice();
+  oled.display();
+}
+
+// --- 휴대폰 상태 화면 접속 정보 ---
+void renderWifi(bool hasFailed) {
+  oled.clear();
+  oled.setColor(WHITE);
+  oled.setFont(ArialMT_Plain_10);
+  oled.setTextAlignment(TEXT_ALIGN_LEFT);
+  if (isStatusServerOn()) {
+    oled.drawString(2, 0, "PHONE VIEW: ON");
+    oled.drawString(2, 16, "WiFi  " + String(statusWifiName()));
+    oled.drawString(2, 32, "PW  " + String(statusWifiPassword()));
+    oled.drawString(2, 48, "http://" STATUS_URL);
+  } else {
+    oled.drawString(2, 0, hasFailed ? "PHONE VIEW: FAILED" : "PHONE VIEW: OFF");
   }
   renderCommandNotice();
   oled.display();

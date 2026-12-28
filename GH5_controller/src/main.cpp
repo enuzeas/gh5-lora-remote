@@ -1,21 +1,27 @@
 #include "battery.h"
 #include "button_input.h"
 #include "config.h"
+#include "event_log.h"
 #include "exposure.h"
 #include "heltec.h"
 #include "lora_comm.h"
 #include "oled_display.h"
 #include "poll_order.h"
 #include "slave_manager.h"
+#include "status_server.h"
 #include "watchdog.h"
 
 // 하드웨어 픽스가 적용된 전역 객체
 SSD1306Wire screen(0x3c, 400000, 17, 18, GEOMETRY_128_64, 21);
 
 // --- 전역 변수 ---
+static EventLog eventLog = {};
 static ExposureParam exposureParam = EXP_ISO;
 static bool hasPendingExposure = false;
 static bool isExposureVisible = false;
+static bool isWifiVisible = false;
+static bool hasWifiFailed = false;
+static uint32_t lastWifiMs = 0;
 static uint32_t lastExposureMs = 0;
 static uint32_t lastExposureChangeMs = 0;
 
@@ -87,6 +93,8 @@ static void handleButton(ButtonEvent evt) {
   if (evt != BTN_PLUS_PRESS && evt != BTN_MINUS_PRESS)
     flushExposure();
 
+  isWifiVisible = false;
+
   if (isExposureEvent) {
     bool wasVisible = isExposureVisible;
     isExposureVisible = true;
@@ -114,6 +122,14 @@ static void handleButton(ButtonEvent evt) {
   case BTN_SEL_PRESS:
     advanceCursor();
     lastExposureMs = millis();
+    break;
+  case BTN_SEL_LONG:
+    if (isStatusServerOn())
+      stopStatusServer();
+    else
+      hasWifiFailed = !startStatusServer();
+    isWifiVisible = true;
+    lastWifiMs = millis();
     break;
   case BTN_MODE_PRESS:
     exposureParam = (ExposureParam)((exposureParam + 1) % EXP_COUNT);
@@ -200,7 +216,13 @@ static void render() {
   if (isExposureVisible && millis() - lastExposureMs >= EXPOSURE_VIEW_MS)
     isExposureVisible = false;
 
-  if (isExposureVisible)
+  // 녹화 중단 경고는 접속 정보보다 먼저 보인다
+  if (hasAlert || millis() - lastWifiMs >= WIFI_VIEW_MS)
+    isWifiVisible = false;
+
+  if (isWifiVisible)
+    renderWifi(hasWifiFailed);
+  else if (isExposureVisible)
     renderExposure(getCursorPos(), exposureParam);
   else
     renderGrid(getCursorPos());
@@ -217,6 +239,9 @@ void loop() {
     feedWatchdog();
   }
   updateBattery();
+  eventLogUpdate(eventLog, getSlave(0), millis());
+  if (isStatusServerOn())
+    publishStatus(eventLog);
   render();
   flushExposure();
   pollNextSlave();

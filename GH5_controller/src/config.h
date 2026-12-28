@@ -3,7 +3,9 @@
 // GH5 멀티캠 무선 녹화 제어 시스템 — 공통 설정
 // ============================================================
 
+#ifdef ARDUINO // 호스트 테스트에서도 상수를 쓸 수 있게
 #include <Arduino.h>
+#endif
 
 // ---------- LoRa 설정 ----------
 #define LORA_FREQUENCY      922.9E6   // KR920 대역 중 14dBm EIRP 구간 (922.1~923.3 MHz)
@@ -78,6 +80,7 @@
 // ---------- UI ----------
 #define AF_VIEW_MS          1500      // AF 전송 표시 유지 시간
 #define EXPOSURE_VIEW_MS    8000      // 마지막 조작 후 노출 화면 유지 시간 (GH5 확인까지 표시)
+#define WIFI_VIEW_MS        30000     // Wi-Fi 접속 정보 표시 시간 (버튼을 누르면 바로 닫힘)
 #define EXPOSURE_SETTLE_MS  3000      // 변경 직후 이 시간 동안은 이전 값일 수 있어 보고를 무시
 #define BLINK_INTERVAL_MS   500       // LOST 깜빡임 주기
 #define OLED_WIDTH          128

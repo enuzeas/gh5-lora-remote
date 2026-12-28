@@ -12,6 +12,7 @@ void initSlaves() {
     slaves[i].rssi = 0;
     slaves[i].camera = {};
     slaves[i].recWatch = {};
+    slaves[i].recTimer = {};
     slaves[i].hasResponded = false;
     slaves[i].isLost = true; // 초기에는 모두 LOST (통신 전)
     slaves[i].failCount = LOST_THRESHOLD;
@@ -35,6 +36,7 @@ void updateSlave(uint8_t idx, int16_t rssi, const CameraStatus &camera) {
   slaves[idx].isLost = false;
   slaves[idx].failCount = 0;
   slaves[idx].lastResponseMs = millis();
+  recTimerUpdate(slaves[idx].recTimer, camera, slaves[idx].lastResponseMs);
 }
 
 void markFailed(uint8_t idx) {

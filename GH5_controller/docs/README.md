@@ -72,7 +72,7 @@ Slave 1~8 모두 트리거                Slave 3만 트리거
 |---|---|---|
 | **REC** | 선택된 카메라 1대 REC | **전체 ALL_REC** |
 | **STOP** | 선택된 카메라 1대 STOP | **전체 ALL_STOP** |
-| **SEL** | 커서 순환: ALL→C1→...→C8→ALL (한 번도 응답하지 않은 카메라는 건너뜀) | — |
+| **SEL** | 커서 순환: ALL→C1→...→C8→ALL (한 번도 응답하지 않은 카메라는 건너뜀) | **휴대폰 상태 화면(Wi-Fi) 켜기/끄기** |
 | **MODE** | 노출 화면 열기 → ISO→셔터→조리개→색온도 순환 | **선택한 대상 AF 1회** (ALL이면 전체) |
 | **+ / −** | 선택한 항목을 한 단계 조정해 전송 | — |
 
@@ -88,7 +88,12 @@ Slave 1~8 모두 트리거                Slave 3만 트리거
 - **AF**: 화면의 `AF SENT`는 명령을 보냈다는 뜻이다. 초점이 맞았는지는 조종기가 알 수 없으므로 카메라 화면에서 확인한다.
 - AF는 카메라가 AF 모드이고 전자식 AF 렌즈일 때 쓴다. 초점을 잡는 위치는 카메라의 AF 영역 설정을 따른다. 녹화 중에 쓰면 초점이 움직이는 모습이 찍힐 수 있다.
 
-- 전원 ON 시 기본: **ALL** (전체 모드)
+- **휴대폰 상태 화면**: 조종기가 Wi-Fi(`GH5-XXXX`)를 만들고 `http://192.168.4.1`에서 상태를 보여준다. 주소는 `/`(화면)와 `/status`(JSON) 두 개뿐이며, 명령을 받는 주소는 없다. 비밀번호는 보드마다 처음 켤 때 무작위 8자리로 정해 저장하고 OLED에 표시한다. HTTP는 별도 태스크에서 처리한다. **실제 보드에서는 아직 확인하지 않았다.**
+  - 녹화 경과 시간: 녹화를 처음 확인한 때부터 센다. 직전 10초 안에 대기 상태를 보지 못했으면 시작 시각을 모르는 것으로 보고 `이상`을 붙인다. 확인할 수 없는 동안에는 이어서 세므로, 끊긴 사이에 정지했다가 다시 녹화했다면 실제보다 길게 나온다.
+  - 설정 다름: 휴대폰에서 연결된 카메라의 값을 비교해 다수와 다른 카메라를 표시한다. 다수를 정할 수 없으면 모두 표시한다.
+  - 사건 기록: 상태가 바뀐 순간을 조종기 RAM에 32개까지 보관한다. 조종기에 시계가 없어 시각은 휴대폰 시계로 환산한다.
+
+- 전원 ON 시 기본: **ALL** (전체 모드), Wi-Fi 꺼짐
 
 ### 2.4 패킷 구조
 
@@ -343,6 +348,12 @@ GH5_controller/
 │   ├── lora_comm.h / .cpp         # LoRa TX/RX (전체+개별, 순차 폴링)
 │   ├── oled_display.h / .cpp      # 8분할 그리드 + 커서 + 깜빡임
 │   ├── slave_manager.h / .cpp     # 슬레이브 상태 배열 + LOST 판정
+│   ├── camera_state.h             # 칸에 표시할 상태 판정 (OLED와 휴대폰 공용)
+│   ├── rec_timer.h                # 녹화 경과 시간
+│   ├── event_log.h                # 상태 변화 기록 (최근 32개)
+│   ├── status_json.h              # 휴대폰 화면용 JSON
+│   ├── status_page.h              # 휴대폰 화면 HTML
+│   ├── status_server.h / .cpp     # Wi-Fi와 HTTP 서버 (보기 전용)
 │   └── main.cpp                   # 메인 루프
 ├── slave/
 │   ├── platformio.ini             # 슬레이브 설정 (-D MY_SLAVE_ID=N)
@@ -376,6 +387,7 @@ GH5_controller/
 | `lora_comm` | ✅ | ✅ | M: 전체/개별 TX + ACK RX / S: target_id 필터 RX + ACK TX |
 | `oled_display` | ✅ | — | 8분할 그리드, 커서, REC/STBY/LOST, 깜빡임 |
 | `slave_manager` | ✅ | — | SlaveInfo[8] 배열, LOST 판정 |
+| `status_server` | ✅ | — | 휴대폰 상태 화면 (Wi-Fi, 보기 전용) |
 | `trigger` | — | ✅ | USB 호스트로 GH5에 녹화/노출 명령 전송, 상태 읽기 |
 
 ### 5.3 핵심 상태 구조체
@@ -386,6 +398,7 @@ struct SlaveInfo {
     int16_t  rssi;            // 최신 RSSI (dBm)
     CameraStatus camera;      // GH5에서 읽은 상태 (ack_packet.h)
     RecWatch recWatch;        // 녹화 중단 감시 (rec_watch.h)
+    RecTimer recTimer;        // 녹화 경과 시간 (rec_timer.h)
     bool     hasResponded;    // 전원 ON 이후 응답한 적 있음
     bool     isLost;          // 연결 끊김
     uint8_t  failCount;       // 연속 응답 실패 (≥3 → LOST)
@@ -520,6 +533,9 @@ pio run -t upload
 - [ ] USB 재연결: 카메라 전원 OFF→ON, 절전 진입 후 해제 → 케이블을 뽑지 않고 다시 연결되는지 확인
 - [ ] 녹화 중 재연결: 녹화 중 슬레이브만 재부팅 → GH5 녹화가 계속되는지 확인
 - [ ] LoRa 재초기화: 한쪽을 1분 이상 껐다 켠 뒤 통신이 다시 되는지 확인
+- [ ] 휴대폰 상태 화면: SEL 길게 → 접속 → 표시가 OLED와 같은지, 조종기를 끄면 5초쯤 뒤 연결 끊김이 뜨는지 확인
+- [ ] 경과 시간과 사건 기록: 카메라의 녹화 시간과 비교, 녹화 중 슬레이브 전원을 껐다 켜서 기록 확인
+- [ ] Wi-Fi 영향: 켜고 끈 상태에서 LoRa 손실, REC 반응, 배터리 사용 시간, `Reset reason` 비교
 - [ ] 연속 녹화: 2시간 이상 녹화하며 `[ALERT]`, `Reset reason` 로그 확인
 - [ ] LOST: 슬레이브 전원 OFF → 3사이클 후 깜빡임
 - [ ] 개별 제어: SEL→C3 선택→REC 짧게→C3만 트리거

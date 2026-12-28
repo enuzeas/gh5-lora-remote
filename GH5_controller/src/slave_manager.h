@@ -6,6 +6,7 @@
 
 #include "ack_packet.h"
 #include "config.h"
+#include "rec_timer.h"
 #include "rec_watch.h"
 
 struct SlaveInfo {
@@ -13,6 +14,7 @@ struct SlaveInfo {
   int16_t rssi;            // 최신 RSSI (dBm)
   CameraStatus camera;     // GH5에서 읽은 상태
   RecWatch recWatch;       // 녹화 중단 감시
+  RecTimer recTimer;       // 녹화 경과 시간
   bool hasResponded;       // 전원 ON 이후 한 번이라도 응답함
   bool isLost;             // 연결 끊김
   uint8_t failCount;       // 연속 응답 실패 횟수

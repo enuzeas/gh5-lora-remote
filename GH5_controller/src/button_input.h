@@ -13,6 +13,7 @@ enum ButtonEvent {
   BTN_STOP_SHORT, // 개별 STOP
   BTN_STOP_LONG,  // 전체 ALL_STOP
   BTN_SEL_PRESS,  // 커서 순환
+  BTN_SEL_LONG,   // 휴대폰 상태 화면(Wi-Fi) 켜기/끄기
   BTN_MODE_PRESS, // 노출 항목 순환
   BTN_MODE_LONG,  // 선택한 대상 AF 1회
   BTN_PLUS_PRESS,

@@ -89,12 +89,12 @@ static ButtonEvent scanButtons() {
     evt = scanShortLong(btnStop, BTN_STOP_SHORT, BTN_STOP_LONG);
   if (evt == BTN_NONE)
     evt = scanShortLong(btnMode, BTN_MODE_PRESS, BTN_MODE_LONG);
+  if (evt == BTN_NONE)
+    evt = scanShortLong(btnSel, BTN_SEL_PRESS, BTN_SEL_LONG);
   if (evt != BTN_NONE)
     return evt;
 
   // --- 짧게만 쓰는 버튼 ---
-  if (isReleased(btnSel))
-    return BTN_SEL_PRESS;
   if (isReleased(btnPlus))
     return BTN_PLUS_PRESS;
   if (isReleased(btnMinus))

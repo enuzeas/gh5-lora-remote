@@ -17,7 +17,7 @@ static const uint16_t SHUTTER_DENOMINATORS[] = { // 1/N초
 static const uint16_t APERTURE_X10[] = { // F값 × 10
     12, 14, 17, 20, 22, 25,  28,  32,  35,  40,  45,  50, 56,
     63, 71, 80, 90, 100, 110, 130, 140, 160, 180, 200, 220};
-static const uint16_t KELVIN_D100[] = {28, 32, 40, 43, 50, 56, 65}; // K ÷ 100
+static const uint16_t KELVIN_D100[] = {28, 32, 35, 38, 40, 43, 50, 56, 65}; // K ÷ 100
 
 struct Ladder {
   const uint16_t *values;

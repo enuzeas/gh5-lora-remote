@@ -87,6 +87,14 @@ int main() {
   exposureStep(1, EXP_WHITE_BALANCE, -1);
   assert(exposureValue(1, EXP_WHITE_BALANCE) == 5000);
 
+  // 자주 쓰는 색온도는 한 단계씩 이어진다
+  exposureReport(1, EXP_WHITE_BALANCE, 32);
+  const uint32_t commonKelvins[] = {3500, 3800, 4000};
+  for (uint32_t kelvin : commonKelvins) {
+    exposureStep(1, EXP_WHITE_BALANCE, 1);
+    assert(exposureValue(1, EXP_WHITE_BALANCE) == kelvin);
+  }
+
   // 양 끝에서 멈춤
   for (int i = 0; i < 100; i++) exposureStep(1, EXP_APERTURE, 1);
   assert(exposureValue(1, EXP_APERTURE) == 220);

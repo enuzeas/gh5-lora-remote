@@ -15,3 +15,4 @@ void initDisplay();
 void renderGrid(uint8_t cursorPos); // 0=ALL, 1~8=개별
 void noteAutofocusSent();
 void renderExposure(uint8_t target, ExposureParam selected);
+void renderWifi(bool hasFailed); // 휴대폰 상태 화면 접속 정보
